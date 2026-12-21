@@ -3,7 +3,7 @@ import type { CachePolicy, DeferredPricing, ModelEntry, RateCard } from "./types
 /**
  * The pricing catalog. Every number here is copied from the official page in
  * `pricingUrl` on `checkedOn`. PRICING_SOURCES.md is generated from this file
- * (`npm run docs:pricing`), so the doc and the engine cannot drift apart.
+ * (`npm run docs`), so the doc and the engine cannot drift apart.
  */
 
 const CHECKED = "2026-12-21";

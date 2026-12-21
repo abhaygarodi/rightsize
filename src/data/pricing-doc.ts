@@ -3,7 +3,7 @@ import { DEEPSEEK_PEAK_HOURS_PER_WEEK, MODELS } from "./models";
 import type { ModelEntry, RateCard } from "./types";
 
 /**
- * Renders PRICING_SOURCES.md from the catalog. `npm run docs:pricing` writes
+ * Renders PRICING_SOURCES.md from the catalog. `npm run docs` writes
  * the file; a test fails if the committed file is out of date.
  */
 
@@ -55,7 +55,7 @@ export function renderPricingSources(): string {
     "# Pricing sources",
     "",
     "Every price the cost engine uses, with the official page it came from and the date it was read.",
-    "This file is generated from `src/data/models.ts` by `npm run docs:pricing`; a test fails if the two disagree.",
+    "This file is generated from `src/data/models.ts` by `npm run docs`; a test fails if the two disagree.",
     "All prices are USD per 1M tokens for standard (non-priority) API traffic.",
     "",
   ];

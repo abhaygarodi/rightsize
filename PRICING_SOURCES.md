@@ -1,7 +1,7 @@
 # Pricing sources
 
 Every price the cost engine uses, with the official page it came from and the date it was read.
-This file is generated from `src/data/models.ts` by `npm run docs:pricing`; a test fails if the two disagree.
+This file is generated from `src/data/models.ts` by `npm run docs`; a test fails if the two disagree.
 All prices are USD per 1M tokens for standard (non-priority) API traffic.
 
 ## OpenAI
