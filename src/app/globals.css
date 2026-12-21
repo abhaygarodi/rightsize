@@ -90,8 +90,11 @@
     color: var(--text);
   }
 
+  /* Underlined, so links don't rely on colour alone; buttons styled as links opt out with no-underline. */
   a {
     color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   /* Visible focus everywhere, not just where a component remembered it. */

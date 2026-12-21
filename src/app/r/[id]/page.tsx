@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { LATEST_PRICE_CHECK } from "@/data/models";
 import { BandCallout } from "@/components/report/BandCallout";
 import { HeadlineNumbers } from "@/components/report/HeadlineNumbers";
@@ -11,7 +10,18 @@ import { LineCard } from "@/components/report/LineCard";
 import { Methodology } from "@/components/report/Methodology";
 import { ShareBar } from "@/components/report/ShareBar";
 import { formatUsd } from "@/lib/format";
-import { getStoredReport, summarise } from "./data";
+import { getStoredReport, PLACEHOLDER_REPORT_ID, summarise } from "./data";
+
+/**
+ * Reports are created at runtime, so the build only sees a placeholder. Each
+ * real report renders on its first visit and is then served as complete HTML
+ * from the cache: shared links load without waiting for the database. Because
+ * the route has static params, the page reads them without a Suspense
+ * boundary, so the cached HTML needs no client-side reveal before it paints.
+ */
+export async function generateStaticParams() {
+  return [{ id: PLACEHOLDER_REPORT_ID }];
+}
 
 export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -31,7 +41,7 @@ export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promis
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
-async function ReportContent({ params }: { params: PageProps<"/r/[id]">["params"] }) {
+export default async function ReportPage({ params }: PageProps<"/r/[id]">) {
   const { id } = await params;
   const stored = await getStoredReport(id);
   if (!stored) notFound();
@@ -39,7 +49,7 @@ async function ReportContent({ params }: { params: PageProps<"/r/[id]">["params"
   const lines = report.lines.length;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <header>
         <p className="text-sm text-ink-2">
           LLM cost report · {lines} {lines === 1 ? "workload" : "workloads"} · created {dateFormat.format(new Date(stored.createdAt))} · prices
@@ -93,30 +103,6 @@ async function ReportContent({ params }: { params: PageProps<"/r/[id]">["params"
           Check my LLM bill
         </Link>
       </section>
-    </div>
-  );
-}
-
-function ReportSkeleton() {
-  return (
-    <div aria-busy="true" className="space-y-6">
-      <p className="text-sm text-ink-2">Loading report…</p>
-      <div className="h-10 w-2/3 rounded bg-surface-2" />
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-32 rounded-xl bg-surface-2" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export default function ReportPage({ params }: PageProps<"/r/[id]">) {
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <Suspense fallback={<ReportSkeleton />}>
-        <ReportContent params={params} />
-      </Suspense>
     </div>
   );
 }

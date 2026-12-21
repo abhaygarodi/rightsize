@@ -5,6 +5,9 @@ import { formatUsd } from "@/lib/format";
 import { getDb } from "@/lib/server/db";
 import { loadPublicReport, type PublicReport } from "@/lib/server/reports";
 
+/** Valid in shape, never issued: lets the build prerender the route without a database. */
+export const PLACEHOLDER_REPORT_ID = "0000000000";
+
 /**
  * A saved report never changes, so its row is cached for as long as the cache
  * allows. The numbers are recomputed from the workload on each render, so a
@@ -13,6 +16,7 @@ import { loadPublicReport, type PublicReport } from "@/lib/server/reports";
 export async function getStoredReport(id: string): Promise<PublicReport | null> {
   "use cache";
   cacheLife("max");
+  if (id === PLACEHOLDER_REPORT_ID) return null;
   return loadPublicReport(await getDb(), id);
 }
 
