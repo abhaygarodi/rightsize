@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PROVIDERS, TASK_TYPES } from "@/lib/domain";
 import { MODELS } from "./models";
-import { tierFor } from "./tiers";
+import { TIER_SOURCES, TIER_TABLE, tierFor } from "./tiers";
 
 /** Guards against typos in the hand-copied price table. */
 describe("pricing catalog", () => {
@@ -34,6 +34,16 @@ describe("pricing catalog", () => {
         expect(m.deferred.rates.inputPerM, m.id).toBeLessThan(s.inputPerM);
         expect(m.deferred.rates.outputPerM, m.id).toBeLessThan(s.outputPerM);
       }
+    }
+  });
+
+  it("has exactly one sourced tier row per catalog model", () => {
+    expect(Object.keys(TIER_TABLE).sort()).toEqual(MODELS.map((m) => m.id).sort());
+    const ids = new Set(TIER_SOURCES.map((s) => s.id));
+    for (const [id, row] of Object.entries(TIER_TABLE)) {
+      const cited = row.evidence.match(/\bS\d+\b/g) ?? [];
+      expect(cited.length, `${id} cites no source`).toBeGreaterThan(0);
+      for (const c of cited) expect(ids, `${id} cites unknown ${c}`).toContain(c);
     }
   });
 

@@ -17,7 +17,9 @@ describe("optimiseLine: lever interaction", () => {
     cacheablePrefixShare: 0.8,
     batchableShare: 0.5,
   });
-  const r = optimiseLine(line);
+  // Same provider only, so the pick has opt-in caching and the caching lever
+  // has something to show. The cross-provider pick is tested below.
+  const r = optimiseLine(line, { allowProviderSwitch: false });
 
   it("does not double-count: lever savings add up exactly to current minus optimised", () => {
     const total = r.steps.reduce((acc, s) => acc + s.saving, 0);
@@ -30,7 +32,7 @@ describe("optimiseLine: lever interaction", () => {
   it("prices caching on the recommended model, not on the model being replaced", () => {
     // Current: Opus 5.5 = 1M x (3,000 x $4 + 300 x $20) / 1M = $18,000.
     expect(r.current.monthlyCost).toBeCloseTo(18_000, 4);
-    // Cheapest qualifying model; ties with GPT-6 Luna, and the tie goes to the same provider.
+    // Cheapest Anthropic model with classification tier 2 or better.
     expect(r.recommended.model.id).toBe("anthropic/claude-haiku-5.5");
     // Haiku 5.5: no cache $450 -> cached prefix $234. Saving $216.
     expect(step(r, "caching").saving).toBeCloseTo(216, 4);
@@ -43,6 +45,17 @@ describe("optimiseLine: lever interaction", () => {
     expect(r.optimisedMonthlyCost).toBeCloseTo(175.5, 4);
     expect(step(r, "batch").saving).toBeCloseTo(58.5, 4);
     expect(r.withMeterlineMonthlyCost).toBeCloseTo(175.5 * 0.8, 4);
+  });
+
+  it("does not count automatic caching on a cheaper provider as a separate saving", () => {
+    const open = optimiseLine(line);
+    // Mistral 5 Nano caches automatically, so its cached price is part of the downgrade:
+    // 1M x (3,000 x (0.2 x $0.105 + 0.8 x $0.0125) + 300 x $0.30) / 1M = $93 + $90 = $183.
+    expect(open.recommended.model.id).toBe("mistral/mistral-5-nano");
+    expect(step(open, "downgrade").saving).toBeCloseTo(18_000 - 183, 4);
+    expect(step(open, "caching").saving).toBe(0);
+    // Half the traffic at batch rates: 0.5 x $183 + 0.5 x $91.50 = $137.25.
+    expect(open.optimisedMonthlyCost).toBeCloseTo(137.25, 4);
   });
 });
 
@@ -102,7 +115,8 @@ describe("optimiseLine: individual levers", () => {
 describe("report totals and honesty", () => {
   it("reports no savings for an already-efficient setup instead of inventing them", () => {
     const report = buildReport([
-      makeLine({ modelId: "openai/gpt-6-luna", taskType: "classification", quality: "good_enough", requestsPerMonth: 1_000 }),
+      // The cheapest model with classification tier 2 or better.
+      makeLine({ modelId: "mistral/mistral-5-nano", taskType: "classification", quality: "good_enough", requestsPerMonth: 1_000 }),
     ]);
     expect(report.totals.monthlySavings).toBeCloseTo(0, 9);
     expect(report.band).toBe("efficient");

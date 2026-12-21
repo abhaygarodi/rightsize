@@ -1,4 +1,5 @@
 import { renderPricingSources } from "@/data/pricing-doc";
+import { renderModelTiers } from "@/data/tiers-doc";
 import { intakeSystemPrompt, PROMPT_VERSION } from "@/lib/intake/prompt";
 
 /**
@@ -19,4 +20,4 @@ export function renderPromptsDoc(current: string): string {
   return doc.replace(/`intake-v\d+`/g, `\`${PROMPT_VERSION}\``);
 }
 
-export { renderPricingSources };
+export { renderModelTiers, renderPricingSources };

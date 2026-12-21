@@ -44,19 +44,12 @@ export interface LongContextPricing {
 /** Where a model sits in its provider's current line-up. */
 export type LineupRole = "flagship" | "mid" | "small" | "previous";
 
-/**
- * Provisional capability class. Per-task tiers are derived from it in tiers.ts,
- * with per-model overrides where a benchmark says otherwise.
- */
-export type CapabilityClass = "frontier" | "strong" | "efficient" | "tiny";
-
 export interface ModelEntry {
   /** Stable id used in saved reports and URLs: `<provider>/<slug>`. */
   id: string;
   provider: ProviderId;
   name: string;
   role: LineupRole;
-  capability: CapabilityClass;
   openWeight: boolean;
   /** List price for on-demand traffic (for DeepSeek: blended peak/off-peak, see models.ts). */
   standard: RateCard;
