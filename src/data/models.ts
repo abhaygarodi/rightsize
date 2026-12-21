@@ -621,3 +621,6 @@ export function findModel(id: string): ModelEntry | undefined {
 }
 
 export const MODEL_IDS = MODELS.map((m) => m.id) as [string, ...string[]];
+
+/** The most recent date any price in the catalog was checked; shown on every report. */
+export const LATEST_PRICE_CHECK = MODELS.reduce((latest, m) => (m.checkedOn > latest ? m.checkedOn : latest), "");

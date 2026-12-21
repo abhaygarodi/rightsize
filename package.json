@@ -13,7 +13,9 @@
     "eval:intake": "tsx scripts/eval-intake.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@google/genai": "^3.12.0",
+    "@neondatabase/serverless": "^1.2.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

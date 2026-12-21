@@ -59,23 +59,48 @@ function utcDay(nowMs: number): string {
 
 export type RateCheck = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
-export async function checkRateLimit(
+export interface RateWindow {
+  limit: number;
+  seconds: number;
+}
+
+/**
+ * Fixed-window limits for one subject (a hashed IP) in one scope ("intake",
+ * "reports", "leads"). Windows are aligned to the clock, so a day window is a
+ * UTC day. Checked in order; the first exceeded window decides the retry time.
+ */
+export async function limitByWindows(
+  store: UsageStore,
+  scope: string,
+  subject: string,
+  windows: readonly RateWindow[],
+  nowMs: number = Date.now(),
+): Promise<RateCheck> {
+  for (const w of windows) {
+    const ms = w.seconds * 1000;
+    const bucket = Math.floor(nowMs / ms);
+    const count = await store.add(`${scope}:${subject}:${w.seconds}s:${bucket}`, 1, w.seconds);
+    if (count > w.limit) return { allowed: false, retryAfterSeconds: Math.ceil(((bucket + 1) * ms - nowMs) / 1000) };
+  }
+  return { allowed: true };
+}
+
+export function checkRateLimit(
   store: UsageStore,
   ip: string,
   limits: GuardLimits,
   nowMs: number = Date.now(),
 ): Promise<RateCheck> {
-  const minute = Math.floor(nowMs / 60_000);
-  const perMinute = await store.add(`intake:ip:${ip}:min:${minute}`, 1, 60);
-  if (perMinute > limits.perMinute) {
-    return { allowed: false, retryAfterSeconds: 60 - Math.floor((nowMs % 60_000) / 1000) };
-  }
-  const perDay = await store.add(`intake:ip:${ip}:day:${utcDay(nowMs)}`, 1, DAY_SECONDS);
-  if (perDay > limits.perDay) {
-    const secondsLeft = DAY_SECONDS - Math.floor((nowMs % (DAY_SECONDS * 1000)) / 1000);
-    return { allowed: false, retryAfterSeconds: secondsLeft };
-  }
-  return { allowed: true };
+  return limitByWindows(
+    store,
+    "intake",
+    ip,
+    [
+      { limit: limits.perMinute, seconds: 60 },
+      { limit: limits.perDay, seconds: DAY_SECONDS },
+    ],
+    nowMs,
+  );
 }
 
 export interface SpendReservation {

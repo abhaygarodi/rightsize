@@ -70,3 +70,29 @@ export const TIER_LABELS: Record<Tier, string> = {
   2: "Strong",
   3: "Basic",
 };
+
+/** Optional self-reported monthly LLM spend, asked on the lead form. */
+export const SPEND_BANDS = ["under_1k", "1k_10k", "10k_50k", "50k_plus", "not_sure"] as const;
+export type SpendBand = (typeof SPEND_BANDS)[number];
+export const SPEND_BAND_LABELS: Record<SpendBand, string> = {
+  under_1k: "Under $1k / month",
+  "1k_10k": "$1k–$10k / month",
+  "10k_50k": "$10k–$50k / month",
+  "50k_plus": "Over $50k / month",
+  not_sure: "Not sure",
+};
+
+export const ROLES = ["engineer", "eng_lead", "founder", "product", "finance", "other"] as const;
+export type Role = (typeof ROLES)[number];
+export const ROLE_LABELS: Record<Role, string> = {
+  engineer: "Engineer",
+  eng_lead: "Engineering lead / CTO",
+  founder: "Founder / CEO",
+  product: "Product",
+  finance: "Finance / ops",
+  other: "Other",
+};
+
+/** Why someone left their email. */
+export const LEAD_INTENTS = ["report", "call", "price_alert"] as const;
+export type LeadIntent = (typeof LEAD_INTENTS)[number];

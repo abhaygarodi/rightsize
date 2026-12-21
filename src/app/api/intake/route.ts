@@ -1,17 +1,16 @@
 import { z } from "zod";
 import { createGeminiModel, DEFAULT_GEMINI_MODEL } from "@/lib/intake/gemini";
-import { limitsFromEnv, MemoryUsageStore } from "@/lib/intake/guard";
+import { limitsFromEnv } from "@/lib/intake/guard";
 import { runIntake, type IntakeFailure } from "@/lib/intake/service";
+import { getDb } from "@/lib/server/db";
+import { clientIp, hashIp } from "@/lib/server/request";
+import { PostgresUsageStore } from "@/lib/server/usage-store";
 
 /**
  * POST /api/intake  { text: string }
  * Turns a plain-English description into draft workload lines for review.
  * The API key stays on the server; the browser never sees it.
  */
-
-// One store per server instance for now. It moves to the database with lead
-// capture, so that limits and the spend cap hold across instances.
-const store = new MemoryUsageStore();
 
 const MAX_BODY_BYTES = 8_192;
 const bodySchema = z.object({ text: z.string() });
@@ -27,11 +26,6 @@ const STATUS: Record<IntakeFailure, number> = {
   invalid_output: 502,
   not_workload: 422,
 };
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-}
 
 export async function POST(request: Request) {
   const declared = Number(request.headers.get("content-length") ?? 0);
@@ -53,11 +47,12 @@ export async function POST(request: Request) {
   const aiEnabled = process.env.INTAKE_AI_ENABLED !== "false";
   const model = apiKey && aiEnabled ? createGeminiModel(apiKey, process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL) : null;
 
+  // Counters live in Postgres so the per-IP limits and the daily spend cap hold across server instances.
   const result = await runIntake(body.text, {
     model,
-    store,
+    store: new PostgresUsageStore(await getDb()),
     limits: limitsFromEnv(),
-    ip: clientIp(request),
+    ip: await hashIp(clientIp(request)),
   });
 
   if (result.ok) return Response.json(result);

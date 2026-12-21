@@ -22,7 +22,7 @@ const share = z.number().min(0).max(1);
 export const workloadLineSchema = z.object({
   id: z.string().min(1).max(40),
   label: z.string().trim().max(LIMITS.maxLabelLength),
-  modelId: z.enum(MODEL_IDS),
+  modelId: z.enum(MODEL_IDS, { error: "Unknown model: choose one from the list." }),
   requestsPerMonth: z.number().int().min(1).max(LIMITS.maxRequestsPerMonth),
   avgInputTokens: z.number().int().min(1).max(LIMITS.maxInputTokens),
   avgOutputTokens: z.number().int().min(1).max(LIMITS.maxOutputTokens),
