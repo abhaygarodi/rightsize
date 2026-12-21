@@ -1,7 +1,8 @@
 import { findModel } from "@/data/models";
 import { QUALITY_REQUIREMENTS, TASK_TYPES, type QualityRequirement, type TaskType } from "@/lib/domain";
 import type { Draft, Provenance } from "@/lib/intake/normalise";
-import { LIMITS, type WorkloadLine } from "@/lib/workload";
+import { LIMITS } from "@/lib/limits";
+import type { WorkloadLine } from "@/lib/workload";
 
 /**
  * The workload form's state, kept as the strings people type so a half-typed
@@ -189,8 +190,9 @@ export function restoreFormState(raw: string | null): FormState {
       avgOutputTokens: str(l.avgOutputTokens, 20),
       taskType: oneOf(l.taskType, TASK_TYPES, "chat"),
       quality: oneOf(l.quality, QUALITY_REQUIREMENTS, "good_enough"),
-      cacheablePct: str(l.cacheablePct, 6) || "0",
-      batchablePct: str(l.batchablePct, 6) || "0",
+      // An emptied field stays empty while typing; checkLine reads "" as 0%.
+      cacheablePct: typeof l.cacheablePct === "string" ? l.cacheablePct.slice(0, 6) : "0",
+      batchablePct: typeof l.batchablePct === "string" ? l.batchablePct.slice(0, 6) : "0",
       alreadyCaching: l.alreadyCaching === true,
       alreadyBatching: l.alreadyBatching === true,
     }));
