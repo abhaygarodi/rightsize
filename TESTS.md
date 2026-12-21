@@ -31,7 +31,7 @@ Run one file with `npx vitest run <path>`.
 | bills only the deferred share at batch rates | 25% deferred at half price = 0.875 × the list cost. |
 | cacheHitRate: near zero for sparse traffic and near one for dense traffic | Sanity bounds of the hit-rate model. |
 
-## Pricing data: `src/data/catalog.test.ts`, `src/data/pricing-doc.test.ts`
+## Pricing data: `src/data/catalog.test.ts`
 
 | Test | What it proves |
 | --- | --- |
@@ -39,7 +39,6 @@ Run one file with `npx vitest run <path>`.
 | has unique ids, a source URL and a check date for every price | Every price traces to a page. |
 | keeps discounted rates below list rates | Catches typos such as a batch price above the list price. |
 | gives every model a tier decision for every task type | No model/task pair is left undefined. |
-| PRICING_SOURCES.md matches the prices the engine uses | The doc is regenerated from the catalog; it cannot drift. |
 
 ## Input validation: `src/lib/workload.test.ts`
 
@@ -48,3 +47,47 @@ Run one file with `npx vitest run <path>`.
 | accepts a complete line and fills defaults | The shared schema parses a normal line. |
 | rejects unknown models, shares outside 0-1 and fractional request counts | Invalid input never reaches the engine. |
 | caps the number of lines | 1-20 lines per workload. |
+
+## LLM output validation: `src/lib/intake/schema.test.ts`
+
+| Test | What it proves |
+| --- | --- |
+| accepts a well-formed reading of the brief's example | The schema matches what a correct reading looks like. |
+| rejects output that is not JSON (e.g. prose or a markdown fence) | Chatty or fenced output never gets parsed loosely. |
+| rejects a model id that is not in the catalog (a hallucinated model) | The model cannot invent a model we have no price for. |
+| rejects impossible numbers, unknown enums and missing fields | Negative volumes, unknown periods or task types, and missing keys all fail validation. |
+| rejects more lines than the review screen allows | At most 10 lines per description. |
+| sends Gemini a JSON Schema generated from the same zod schema | Constrained decoding and validation use one definition. |
+
+## Intake normalisation: `src/lib/intake/normalise.test.ts`
+
+| Test | What it proves |
+| --- | --- |
+| converts periods in code and marks the converted values | "200k per night" becomes 6,000,000 per month in code, marked *converted*. |
+| marks a generic model name as a mapping, not as stated | "GPT-4-class" → GPT-6.3 Astra is flagged for review. |
+| turns hints into lever inputs and fills sizes from task defaults, marked as assumed | Long system prompt → 70% cacheable; nightly → 100% batchable; defaults are flagged. |
+| converts words and pages to tokens | 3 pages → 2,000 tokens; 150 words → 200 tokens. |
+| leaves model and volume empty when the text doesn't give them | No invented numbers: the user must fill them in. |
+| treats an exact model name as stated | Only real mentions count as *stated*. |
+
+## Intake service, fallback and abuse limits: `src/lib/intake/service.test.ts`
+
+Uses a fake model, so no API key or network is needed.
+
+| Test | What it proves |
+| --- | --- |
+| returns review-ready drafts for a valid reading | Happy path end to end. |
+| falls back to the form when the model returns invalid data | Schema failure → clear message pointing to the form. |
+| falls back when the model times out | Timeout → clear message, no crash. |
+| works with AI turned off | No key → the tool still works through the form. |
+| rejects over-long input before calling the model | The 2,000-character limit is enforced before any spend. |
+| rate-limits one IP without affecting another | 3 calls a minute per IP. |
+| stops calling the model once the daily budget is used | Worst-case cost is reserved before each call; real spend never exceeds the cap. |
+| keeps visitor text from closing the prompt's data block | `</workload>` in the input cannot break out of the data tags. |
+
+## Generated docs: `src/lib/docs.test.ts`
+
+| Test | What it proves |
+| --- | --- |
+| PRICING_SOURCES.md matches the prices the engine uses | The doc is regenerated from the catalog; it cannot drift. |
+| PROMPTS.md quotes the system prompt the app actually sends | The prompt in the doc is the prompt in the code. |
