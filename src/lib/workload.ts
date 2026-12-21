@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MODEL_IDS } from "@/data/models";
 import { QUALITY_REQUIREMENTS, TASK_TYPES } from "./domain";
+import { LIMITS } from "./limits";
 
 /**
  * One schema for every way a workload enters the system: the manual form,
@@ -9,13 +10,7 @@ import { QUALITY_REQUIREMENTS, TASK_TYPES } from "./domain";
  * input from reaching the engine.
  */
 
-export const LIMITS = {
-  maxLines: 20,
-  maxRequestsPerMonth: 10_000_000_000,
-  maxInputTokens: 2_000_000,
-  maxOutputTokens: 200_000,
-  maxLabelLength: 60,
-} as const;
+export { LIMITS };
 
 const share = z.number().min(0).max(1);
 

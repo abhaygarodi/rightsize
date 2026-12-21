@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/domain";
+import { MAX_INTAKE_CHARS, MAX_INTAKE_LINES } from "@/lib/limits";
 
 /**
  * What the LLM is allowed to return. It describes the text in the user's own
@@ -9,11 +10,10 @@ import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/domain";
  * The zod schema is the contract and is enforced strictly in code. Gemini gets
  * a looser JSON Schema derived from it (shape and small enums only): its
  * constrained decoder rejected the full version with "too many states"
- * because of the 31 long model-id enum values and the numeric bounds.
+ * because of the 32 long model-id enum values and the numeric bounds.
  */
 
-export const MAX_INTAKE_LINES = 10;
-export const MAX_INTAKE_CHARS = 2_000;
+export { MAX_INTAKE_CHARS, MAX_INTAKE_LINES };
 
 const size = z.object({
   value: z.number().min(1).max(10_000_000),
