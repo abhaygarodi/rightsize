@@ -83,14 +83,17 @@ export function toDraft(src: IntakeLine, index: number): Draft {
   // Model
   const model = src.modelId ? findModel(src.modelId) : undefined;
   let modelProv: Provenance = "missing";
-  if (model) {
-    modelProv = src.modelMentioned && mentionMatches(src.modelMentioned, model.name) ? "stated" : "converted";
+  if (src.modelId && !model) {
+    notes.push(`"${src.modelMentioned ?? src.modelId}" isn't a model we have prices for; please pick one.`);
+  }
+  if (model && !src.modelMentioned) {
+    // Carried over from elsewhere in the text (prompt rule 13): a guess, so flag it.
+    modelProv = "assumed";
+    notes.push(`No model named for this workload; assumed ${model.name}. Please check.`);
+  } else if (model && src.modelMentioned) {
+    modelProv = mentionMatches(src.modelMentioned, model.name) ? "stated" : "converted";
     if (modelProv === "converted") {
-      notes.push(
-        src.modelMentioned
-          ? `"${src.modelMentioned}" mapped to ${model.name}, the closest current model.`
-          : `Model guessed as ${model.name}; please check.`,
-      );
+      notes.push(`"${src.modelMentioned}" mapped to ${model.name}, the closest current model.`);
     }
   }
 

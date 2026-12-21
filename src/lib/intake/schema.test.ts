@@ -17,11 +17,6 @@ describe("LLM output validation", () => {
     expect(parseIntakeOutput("```json\n{}\n```").ok).toBe(false);
   });
 
-  it("rejects a model id that is not in the catalog (a hallucinated model)", () => {
-    const r = parseIntakeOutput(withLine({ modelId: "openai/gpt-4o" }));
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain("modelId");
-  });
 
   it("rejects impossible numbers, unknown enums and missing fields", () => {
     expect(parseIntakeOutput(withLine({ volume: { count: -5, period: "month" } })).ok).toBe(false);
@@ -37,11 +32,14 @@ describe("LLM output validation", () => {
     expect(parseIntakeOutput(json({ notWorkload: false, lines })).ok).toBe(false);
   });
 
-  it("sends Gemini a JSON Schema generated from the same zod schema", () => {
-    const schema = intakeJsonSchema();
-    expect(schema).not.toHaveProperty("$schema");
-    const text = JSON.stringify(schema);
-    expect(text).toContain("anthropic/claude-haiku-5.5");
+  it("sends Gemini the schema's shape without the bounds its decoder cannot serve", () => {
+    const text = JSON.stringify(intakeJsonSchema());
     expect(text).toContain('"notWorkload"');
+    expect(text).toContain('"period"');
+    for (const keyword of ["minimum", "maximum", "maxLength", "maxItems", "$schema"]) {
+      expect(text).not.toContain(`"${keyword}"`);
+    }
+    // ...while code still enforces them on the response.
+    expect(parseIntakeOutput(withLine({ volume: { count: 0, period: "month" } })).ok).toBe(false);
   });
 });

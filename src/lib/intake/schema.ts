@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MODEL_IDS } from "@/data/models";
 import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/domain";
 
 /**
@@ -7,8 +6,10 @@ import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/domain";
  * units ("200k per night", "2 pages"); turning that into monthly requests and
  * tokens is deterministic code in normalise.ts, not the model's job.
  *
- * The same zod schema produces the JSON Schema sent to Gemini (constrained
- * decoding) and validates the response, so the two cannot disagree.
+ * The zod schema is the contract and is enforced strictly in code. Gemini gets
+ * a looser JSON Schema derived from it (shape and small enums only): its
+ * constrained decoder rejected the full version with "too many states"
+ * because of the 31 long model-id enum values and the numeric bounds.
  */
 
 export const MAX_INTAKE_LINES = 10;
@@ -27,7 +28,8 @@ export const intakeLineSchema = z.object({
     .max(80)
     .nullable()
     .describe("The user's own words for the model, verbatim, or null if not mentioned"),
-  modelId: z.enum(MODEL_IDS).nullable().describe("Closest catalog model, or null if no provider is identifiable"),
+  // Checked against the catalog in normalise.ts: an unknown id leaves only this field for the user to pick.
+  modelId: z.string().max(80).nullable().describe("An id from the model list, or null if no provider is identifiable"),
   volume: z
     .object({
       count: z.number().min(1).max(100_000_000_000),
@@ -50,11 +52,35 @@ export const intakeOutputSchema = z.object({
 export type IntakeLine = z.infer<typeof intakeLineSchema>;
 export type IntakeOutput = z.infer<typeof intakeOutputSchema>;
 
-/** JSON Schema for Gemini's constrained decoding, generated from the zod schema. */
+/** Keywords that make Gemini's decoder too large; code enforces them after parsing instead. */
+const ENFORCED_IN_CODE = new Set([
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+  "minLength",
+  "maxLength",
+  "minItems",
+  "maxItems",
+  "pattern",
+  "format",
+]);
+
+function stripConstraints(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripConstraints);
+  if (node && typeof node === "object") {
+    return Object.fromEntries(
+      Object.entries(node)
+        .filter(([k]) => !ENFORCED_IN_CODE.has(k) && k !== "$schema")
+        .map(([k, v]) => [k, stripConstraints(v)]),
+    );
+  }
+  return node;
+}
+
+/** JSON Schema for Gemini's constrained decoding: the zod schema's shape without its bounds. */
 export function intakeJsonSchema(): Record<string, unknown> {
-  const schema = z.toJSONSchema(intakeOutputSchema) as Record<string, unknown>;
-  delete schema.$schema;
-  return schema;
+  return stripConstraints(z.toJSONSchema(intakeOutputSchema)) as Record<string, unknown>;
 }
 
 export type ParseResult = { ok: true; output: IntakeOutput } | { ok: false; error: string };

@@ -4,6 +4,8 @@ Run everything with `npm test` (vitest). CI runs the same command on every push 
 
 Run one file with `npx vitest run <path>`.
 
+The live intake check (`npm run eval:intake`, real Gemini calls, needs a key) is separate from the unit tests and is not run in CI; its cases and results are in [PROMPTS.md](PROMPTS.md#live-test).
+
 ## Cost engine: `src/lib/engine/optimise.test.ts`
 
 | Test | What it proves |
@@ -54,10 +56,9 @@ Run one file with `npx vitest run <path>`.
 | --- | --- |
 | accepts a well-formed reading of the brief's example | The schema matches what a correct reading looks like. |
 | rejects output that is not JSON (e.g. prose or a markdown fence) | Chatty or fenced output never gets parsed loosely. |
-| rejects a model id that is not in the catalog (a hallucinated model) | The model cannot invent a model we have no price for. |
 | rejects impossible numbers, unknown enums and missing fields | Negative volumes, unknown periods or task types, and missing keys all fail validation. |
 | rejects more lines than the review screen allows | At most 10 lines per description. |
-| sends Gemini a JSON Schema generated from the same zod schema | Constrained decoding and validation use one definition. |
+| sends Gemini the schema's shape without the bounds its decoder cannot serve | The wire schema has no min/max/length keywords (Gemini rejected them as "too many states"), and code still rejects a zero volume. |
 
 ## Intake normalisation: `src/lib/intake/normalise.test.ts`
 
@@ -65,9 +66,11 @@ Run one file with `npx vitest run <path>`.
 | --- | --- |
 | converts periods in code and marks the converted values | "200k per night" becomes 6,000,000 per month in code, marked *converted*. |
 | marks a generic model name as a mapping, not as stated | "GPT-4-class" → GPT-6.3 Astra is flagged for review. |
+| marks a model carried over from another workload as an assumption | The brief's nightly job gets the support bot's model, flagged *assumed*. |
 | turns hints into lever inputs and fills sizes from task defaults, marked as assumed | Long system prompt → 70% cacheable; nightly → 100% batchable; defaults are flagged. |
 | converts words and pages to tokens | 3 pages → 2,000 tokens; 150 words → 200 tokens. |
 | leaves model and volume empty when the text doesn't give them | No invented numbers: the user must fill them in. |
+| turns a model id we have no price for into a missing field, not a failed intake | An invented model never reaches the engine; the user picks one, and the rest of the reading survives. |
 | treats an exact model name as stated | Only real mentions count as *stated*. |
 
 ## Intake service, fallback and abuse limits: `src/lib/intake/service.test.ts`

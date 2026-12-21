@@ -26,7 +26,7 @@ export const BRIEF_EXAMPLE_OUTPUT: IntakeOutput = {
     {
       label: "Nightly ticket tagging",
       taskType: "classification",
-      modelMentioned: "GPT-4-class models",
+      modelMentioned: null, // carried over from the support bot (prompt rule 13)
       modelId: "openai/gpt-6.3-astra",
       volume: { count: 200_000, period: "day" },
       inputSize: null,

@@ -20,6 +20,12 @@ describe("normalising the LLM's reading into workload fields", () => {
     expect(bot.provenance.modelId).toBe("converted");
   });
 
+  it("marks a model carried over from another workload as an assumption", () => {
+    expect(tagging.line.modelId).toBe("openai/gpt-6.3-astra");
+    expect(tagging.provenance.modelId).toBe("assumed");
+    expect(tagging.notes.join(" ")).toContain("No model named");
+  });
+
   it("turns hints into lever inputs and fills sizes from task defaults, marked as assumed", () => {
     expect(bot.line.cacheablePrefixShare).toBe(0.7); // "long system prompt"
     expect(bot.line.avgInputTokens).toBeGreaterThanOrEqual(4_000);
@@ -48,6 +54,13 @@ describe("normalising the LLM's reading into workload fields", () => {
     expect(d.line.requestsPerMonth).toBeNull();
     expect(d.provenance.modelId).toBe("missing");
     expect(d.provenance.requestsPerMonth).toBe("missing");
+  });
+
+  it("turns a model id we have no price for into a missing field, not a failed intake", () => {
+    const d = toDraft({ ...BRIEF_EXAMPLE_OUTPUT.lines[0], modelMentioned: "gpt-4o", modelId: "openai/gpt-4o" }, 0);
+    expect(d.line.modelId).toBeNull();
+    expect(d.provenance.modelId).toBe("missing");
+    expect(d.notes.join(" ")).toContain("gpt-4o");
   });
 
   it("treats an exact model name as stated", () => {
